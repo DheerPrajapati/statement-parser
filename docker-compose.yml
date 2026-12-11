@@ -1,0 +1,24 @@
+# Local Postgres with pgvector for development.
+# Start: docker compose up -d    Stop: docker compose stop
+# The password comes from POSTGRES_PASSWORD in .env (not committed).
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: postgres-pgvector
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: vectordb
+    ports:
+      - "5432:5432"
+    volumes:
+      # Must be the image's PGDATA path, or Postgres writes to an unnamed volume instead
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d vectordb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
