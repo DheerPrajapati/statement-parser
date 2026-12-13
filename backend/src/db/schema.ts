@@ -1,16 +1,9 @@
 // backend/src/db/schema.ts
 import { sql } from "drizzle-orm";
 import {
-  AnyPgColumn, bigint, check, customType, date, index, integer, jsonb,
-  pgTable, real, serial, text, timestamp, unique, uuid,
+  AnyPgColumn, bigint, check, date, index, integer, jsonb,
+  pgTable, real, serial, text, timestamp, unique, uuid, vector
 } from "drizzle-orm/pg-core";
-
-// pgvector has no built-in Drizzle type, so define one
-const vector = customType<{ data: number[]; driverData: string; config: { dimensions: number } }>({
-  dataType: (config) => `vector(${config.dimensions})`,
-  toDriver: (value) => JSON.stringify(value),
-  fromDriver: (value) => JSON.parse(value),
-});
 
 // Where money lives
 export const accounts = pgTable("accounts", {
