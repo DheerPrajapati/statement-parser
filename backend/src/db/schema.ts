@@ -1,4 +1,4 @@
-// src/db/schema.ts
+// backend/src/db/schema.ts
 import { sql } from "drizzle-orm";
 import {
   AnyPgColumn, bigint, check, customType, date, index, integer, jsonb,
