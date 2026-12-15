@@ -35,7 +35,14 @@ export function getTransactions(showAll: boolean) {
 export function uploadStatement(file: File) {
   const form = new FormData();
   form.append("file", file);
-  return request<{ insertedRows: number; duplicateRows: number; rejectedRows: number; categorized: number }>(
+  return request<{
+    insertedRows: number;
+    duplicateRows: number;
+    rejectedRows: number;
+    categorized: number;
+    llmCategorized: number;
+    llmError: string | null;
+  }>(
     "/api/imports",
     { method: "POST", body: form }
   );
