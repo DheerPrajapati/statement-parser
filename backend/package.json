@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "tsx watch src/api/server.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
@@ -15,9 +16,11 @@
     "categorize": "tsx src/categorize/cli.ts"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.11",
     "csv-parse": "^7.0.3",
     "dotenv": "^18.0.10",
     "drizzle-orm": "1.0.0-rc.6",
+    "hono": "^5.0.2",
     "pg": "^8.23.1"
   },
   "devDependencies": {

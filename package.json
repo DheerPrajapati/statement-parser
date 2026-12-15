@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "pnpm --filter frontend dev",
+    "dev:api": "pnpm --filter backend dev",
     "build": "pnpm --filter frontend build",
     "lint": "pnpm --filter frontend lint",
     "db:up": "docker compose -f backend/docker-compose.yml up -d",
