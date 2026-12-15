@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "parse:preview": "tsx src/parsers/preview.ts",
-    "import:csv": "tsx src/import/cli.ts"
+    "import:csv": "tsx src/import/cli.ts",
+    "categorize": "tsx src/categorize/cli.ts"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",
