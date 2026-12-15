@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Statement Parser
 
-## Getting Started
+Imports credit card statements, categorizes each transaction, and learns from your corrections.
+Everything runs on your own machine: Postgres in Docker, and a local Qwen model through Ollama.
 
-First, run the development server:
+## Setup
+
+You need Node 20+, pnpm, Docker Desktop and [Ollama](https://ollama.com/download).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+
+# Database
+cp backend/.env.example backend/.env   # then set a password in both lines
+pnpm db:up
+cd backend && pnpm db:migrate && pnpm db:seed && cd ..
+
+# Local LLM (about 6.6 GB download)
+ollama pull qwen3.5:9b
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+On a Mac with 8 GB of memory, use the smaller model instead: `ollama pull qwen3.5:4b` and set `OLLAMA_MODEL=qwen3.5:4b` in `backend/.env`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Run
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm dev:api   # terminal 1: API on http://localhost:4000
+pnpm dev       # terminal 2: review page on http://localhost:3000
+```
 
-## Learn More
+Upload a Capital One CSV on the review page. Each transaction is categorized by your merchant rules first, then by the local LLM, and your 👍/👎 corrections become new rules and examples.
 
-To learn more about Next.js, take a look at the following resources:
+From `backend/` you can also run each step on its own:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm import:csv samples/your-statement.csv
+pnpm categorize       # merchant rules
+pnpm categorize:llm   # LLM fallback for whatever the rules missed
+pnpm test
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Using Claude instead of Ollama (optional)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set `LLM_PROVIDER=claude` in `backend/.env`, then sign in once with `ant auth login` (or set `ANTHROPIC_API_KEY`). This uses a Claude Console account and is billed per use.

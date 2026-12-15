@@ -37,9 +37,10 @@ export function ReviewPage() {
       const result = await uploadStatement(file);
       setMessage(
         `Imported ${result.insertedRows} new, skipped ${result.duplicateRows} duplicates, ` +
-          `rejected ${result.rejectedRows}, categorized ${result.categorized} by rules.`
+          `rejected ${result.rejectedRows}, categorized ${result.categorized} by rules ` +
+          `and ${result.llmCategorized} by the LLM.`
       );
-      setError("");
+      setError(result.llmError ? `LLM fallback failed: ${result.llmError}` : "");
       refresh();
     } catch (e) {
       setError((e as Error).message);

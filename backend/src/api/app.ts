@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { categorizeWithLlm } from '../categorize/categorize-with-llm';
 import { categorizeWithRules } from '../categorize/categorize-with-rules';
 import { db } from '../db/index';
 import { accounts, categories } from '../db/schema';
@@ -33,7 +34,17 @@ app.post('/imports', async (c) => {
   try {
     const summary = await importStatement(capitalOneAccounts[0].id, file.name, await file.text());
     const categorized = await categorizeWithRules();
-    return c.json({ ...summary, categorized: categorized.categorized }, 201);
+
+    // An LLM failure (no API key, network) shouldn't undo a successful import.
+    let llmCategorized = 0;
+    let llmError: string | null = null;
+    try {
+      llmCategorized = (await categorizeWithLlm()).categorized;
+    } catch (error) {
+      llmError = (error as Error).message;
+    }
+
+    return c.json({ ...summary, categorized: categorized.categorized, llmCategorized, llmError }, 201);
   } catch (error) {
     return c.json({ error: (error as Error).message }, 400);
   }
