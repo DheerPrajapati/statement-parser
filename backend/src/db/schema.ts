@@ -1,4 +1,3 @@
-// backend/src/db/schema.ts
 import { sql } from "drizzle-orm";
 import {
   AnyPgColumn, bigint, check, date, index, integer, jsonb,
@@ -8,8 +7,8 @@ import {
 // Where money lives
 export const accounts = pgTable("accounts", {
   id: uuid().primaryKey().defaultRandom(),
-  institution: text().notNull(),          // 'capital_one'
-  kind: text().notNull(),                 // 'credit_card' | 'checking' | 'savings'
+  institution: text().notNull(),          
+  kind: text().notNull(),                
   last4: text(),
   displayName: text("display_name").notNull(),
 });
@@ -17,9 +16,9 @@ export const accounts = pgTable("accounts", {
 // One row per uploaded file
 export const imports = pgTable("imports", {
   id: uuid().primaryKey().defaultRandom(),
-  fileSha256: text("file_sha256").notNull().unique(),   // rejects re-uploading the same file
+  fileSha256: text("file_sha256").notNull().unique(),   
   filename: text().notNull(),
-  format: text().notNull(),               // 'capital_one_card_csv' | 'ofx' | ...
+  format: text().notNull(),               
   rowCount: integer("row_count").notNull(),
   rejectedRows: jsonb("rejected_rows").notNull().default(sql`'[]'::jsonb`),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -27,21 +26,21 @@ export const imports = pgTable("imports", {
 
 export const categories = pgTable("categories", {
   id: serial().primaryKey(),
-  name: text().notNull().unique(),        // 'Groceries', 'Dining', ...
+  name: text().notNull().unique(),       
   parentId: integer("parent_id").references((): AnyPgColumn => categories.id),
 });
 
 export const merchants = pgTable("merchants", {
   id: serial().primaryKey(),
-  canonicalName: text("canonical_name").notNull().unique(),   // "Trader Joe's"
+  canonicalName: text("canonical_name").notNull().unique(), 
   defaultCategoryId: integer("default_category_id").references(() => categories.id),
 });
 
 // Learned from corrections: cleaned description -> merchant
 export const merchantAliases = pgTable("merchant_aliases", {
-  pattern: text().primaryKey(),           // normalized string, e.g. 'trader joe s'
+  pattern: text().primaryKey(),         
   merchantId: integer("merchant_id").notNull().references(() => merchants.id),
-  source: text().notNull(),               // 'seed' | 'user_correction'
+  source: text().notNull(),             
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -53,15 +52,15 @@ export const transactions = pgTable(
     importId: uuid("import_id").notNull().references(() => imports.id),
     transactionDate: date("transaction_date").notNull(),
     postedDate: date("posted_date"),
-    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),   // negative = money out
+    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),   
     rawDescription: text("raw_description").notNull(),
     cleanedDescription: text("cleaned_description").notNull(),
     merchantId: integer("merchant_id").references(() => merchants.id),
-    bankCategory: text("bank_category"),  // Capital One's own label, a hint only
-    externalId: text("external_id"),      // OFX FITID when present
+    bankCategory: text("bank_category"),  
+    externalId: text("external_id"),     
     dedupKey: text("dedup_key").notNull(),
     duplicateOf: uuid("duplicate_of").references((): AnyPgColumn => transactions.id),
-    raw: jsonb().notNull(),               // original row, for audit and replay
+    raw: jsonb().notNull(),               
   },
   (t) => [
     unique("transactions_account_external_unique").on(t.accountId, t.externalId),
@@ -78,15 +77,15 @@ export const predictions = pgTable(
       .references(() => transactions.id, { onDelete: "cascade" }),
     categoryId: integer("category_id").notNull().references(() => categories.id),
     confidence: real().notNull(),
-    source: text().notNull(),             // 'rule' | 'knn' | 'llm' | 'classifier'
-    modelVersion: text("model_version"),  // e.g. 'qwen3.5:9b@prompt-v3'
+    source: text().notNull(),           
+    modelVersion: text("model_version"),  
     rationale: text(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check("predictions_confidence_range", sql`${t.confidence} between 0 and 1`)]
 );
 
-// Your feedback: the training data
+// feedback: the training data
 export const labels = pgTable(
   "labels",
   {
@@ -94,8 +93,8 @@ export const labels = pgTable(
     transactionId: uuid("transaction_id").notNull()
       .references(() => transactions.id, { onDelete: "cascade" }),
     predictionId: uuid("prediction_id").references(() => predictions.id),
-    verdict: text().notNull(),            // 'good' | 'bad'
-    field: text().notNull().default("category"),   // 'category' | 'merchant' | 'duplicate'
+    verdict: text().notNull(),           
+    field: text().notNull().default("category"),   
     correctedCategoryId: integer("corrected_category_id").references(() => categories.id),
     correctedMerchantId: integer("corrected_merchant_id").references(() => merchants.id),
     note: text(),
@@ -108,7 +107,7 @@ export const labels = pgTable(
 export const labelEmbeddings = pgTable("label_embeddings", {
   transactionId: uuid("transaction_id").primaryKey()
     .references(() => transactions.id, { onDelete: "cascade" }),
-  embedding: vector("embedding", { dimensions: 768 }).notNull(),   // nomic-embed-text size
+  embedding: vector("embedding", { dimensions: 768 }).notNull(), 
 });
 
 // One row per evaluation run, to chart accuracy over time
