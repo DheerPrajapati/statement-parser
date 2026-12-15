@@ -8,9 +8,12 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/db/seed.ts",
-    "test": "vitest"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "parse:preview": "tsx src/parsers/preview.ts"
   },
   "dependencies": {
+    "csv-parse": "^7.0.3",
     "dotenv": "^18.0.10",
     "drizzle-orm": "1.0.0-rc.6",
     "pg": "^8.23.1"
