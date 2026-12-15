@@ -10,7 +10,8 @@
     "db:seed": "tsx src/db/seed.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "parse:preview": "tsx src/parsers/preview.ts"
+    "parse:preview": "tsx src/parsers/preview.ts",
+    "import:csv": "tsx src/import/cli.ts"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",
