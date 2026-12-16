@@ -3,8 +3,6 @@
 Imports credit card statements, categorizes each transaction, and learns from your corrections.
 Everything runs on your own machine: Postgres in Docker, and a local Qwen model through Ollama.
 
-_[TODO: screenshot of the review page — save it as `docs/review-page.png` and link it here:]_
-<!-- ![Review page](docs/review-page.png) -->
 
 ## Why I built this
 
