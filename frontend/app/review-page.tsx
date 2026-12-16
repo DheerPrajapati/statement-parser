@@ -10,7 +10,6 @@ export function ReviewPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  // Bumping this number makes the effect below reload the table.
   const [reloadCount, setReloadCount] = useState(0);
   const refresh = () => setReloadCount((n) => n + 1);
 
@@ -109,7 +108,6 @@ function TransactionRow({
   const [categoryId, setCategoryId] = useState("");
   const [merchantName, setMerchantName] = useState(row.merchantName ?? "");
 
-  // A correction wins over the prediction when showing the category.
   const correctedName = categories.find((c) => c.id === row.label?.correctedCategoryId)?.name;
   const categoryText = correctedName ?? row.prediction?.categoryName ?? "—";
 

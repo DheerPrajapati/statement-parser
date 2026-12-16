@@ -4,9 +4,7 @@ export interface Alias {
   source: string;
 }
 
-// Returns the longest alias whose pattern appears in the description as whole words.
 export function matchAlias(cleanedDescription: string, aliases: Alias[]): Alias | null {
-  // Padding with spaces makes includes() match whole words only.
   const paddedDescription = ` ${cleanedDescription} `;
 
   let bestMatch: Alias | null = null;
@@ -20,7 +18,6 @@ export function matchAlias(cleanedDescription: string, aliases: Alias[]): Alias 
   return bestMatch;
 }
 
-// Aliases from your own corrections are trusted more than seeded ones.
 export function confidenceFor(alias: Alias): number {
   if (alias.source === 'user_correction') {
     return 0.98;

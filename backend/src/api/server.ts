@@ -1,4 +1,3 @@
-// Run from backend/: pnpm dev
 import 'dotenv/config';
 import { serve } from '@hono/node-server';
 import { app } from './app';

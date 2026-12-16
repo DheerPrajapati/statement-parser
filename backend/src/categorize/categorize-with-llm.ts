@@ -4,7 +4,6 @@ import { categories, labels, predictions, transactions } from '../db/schema';
 import { buildUserPrompt, type TransactionToCategorize } from './llm-prompt';
 import { getProvider } from './llm-providers';
 
-// Small batches keep a local model fast and its answers reliable.
 const BATCH_SIZE = 20;
 const MAX_EXAMPLES = 50;
 
@@ -19,7 +18,6 @@ export async function categorizeWithLlm(): Promise<LlmSummary> {
   const categoryIdByName = new Map(allCategories.map((c) => [c.name, c.id]));
   const categoryNames = allCategories.map((c) => c.name);
 
-  // Only transactions with no prediction at all, so the rules always win when they match.
   const todo = await db
     .select()
     .from(transactions)
@@ -36,7 +34,6 @@ export async function categorizeWithLlm(): Promise<LlmSummary> {
   for (let start = 0; start < todo.length; start += BATCH_SIZE) {
     const batch = todo.slice(start, start + BATCH_SIZE);
 
-    // Short keys like "t1" cost fewer tokens than UUIDs and are easy to map back.
     const transactionByKey = new Map(batch.map((t, i) => [`t${i + 1}`, t]));
     const toCategorize: TransactionToCategorize[] = [...transactionByKey].map(([key, t]) => ({
       key,
@@ -77,7 +74,6 @@ export async function categorizeWithLlm(): Promise<LlmSummary> {
   return { modelVersion: provider.modelVersion, checked: todo.length, categorized };
 }
 
-// Your most recent labels, turned into "description -> category" examples for the prompt.
 async function loadExamples() {
   const rows = await db
     .select({

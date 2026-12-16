@@ -29,7 +29,6 @@ export async function listTransactions(onlyNeedsReview: boolean): Promise<Review
 
   const allLabels = await db.select().from(labels).orderBy(desc(labels.createdAt));
 
-  // Results are sorted newest first, so the first one we see per transaction is the latest.
   const latestPrediction = new Map<string, (typeof allPredictions)[number]>();
   for (const p of allPredictions) {
     if (!latestPrediction.has(p.prediction.transactionId)) {

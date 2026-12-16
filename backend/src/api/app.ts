@@ -35,7 +35,6 @@ app.post('/imports', async (c) => {
     const summary = await importStatement(capitalOneAccounts[0].id, file.name, await file.text());
     const categorized = await categorizeWithRules();
 
-    // An LLM failure (no API key, network) shouldn't undo a successful import.
     let llmCategorized = 0;
     let llmError: string | null = null;
     try {

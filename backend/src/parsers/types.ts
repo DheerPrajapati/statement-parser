@@ -1,5 +1,4 @@
 
-/** One transaction, in the same shape no matter which bank it came from. */
 export interface NormalizedTransaction {
   transactionDate: string;
   postedDate: string | null;

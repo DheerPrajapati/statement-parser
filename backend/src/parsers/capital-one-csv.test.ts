@@ -37,7 +37,7 @@ describe('parseCapitalOneCsv', () => {
 
   it('turns a credit (payment or refund) into a positive amount', () => {
     expect(result.transactions[2].amountCents).toBe(25000);
-    expect(result.transactions[4].amountCents).toBe(10); // 0.10 -> 10 cents, no float error
+    expect(result.transactions[4].amountCents).toBe(10);
   });
 
   it('handles quoted descriptions with commas and amounts with thousands separators', () => {
