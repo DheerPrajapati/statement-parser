@@ -44,7 +44,6 @@ export async function applyLabel(transactionId: string, input: LabelInput): Prom
       merchantName = toTitleCase(transaction.cleanedDescription);
     }
 
-    // Saving the merchant and alias is what makes future imports of this description use your category.
     const [merchant] = await tx
       .insert(merchants)
       .values({ canonicalName: merchantName, defaultCategoryId: input.correctedCategoryId })
@@ -72,7 +71,6 @@ export async function applyLabel(transactionId: string, input: LabelInput): Prom
     });
   });
 
-  // Applies the new alias to other transactions that haven't been categorized yet.
   await categorizeWithRules();
 }
 

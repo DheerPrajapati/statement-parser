@@ -1,4 +1,3 @@
-// Run from backend/: pnpm categorize:llm
 import 'dotenv/config';
 import { db } from '../db/index';
 import { categorizeWithLlm } from './categorize-with-llm';

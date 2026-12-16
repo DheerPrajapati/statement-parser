@@ -1,4 +1,3 @@
-// Run from backend/: pnpm categorize
 import 'dotenv/config';
 import { db } from '../db/index';
 import { categorizeWithRules } from './categorize-with-rules';

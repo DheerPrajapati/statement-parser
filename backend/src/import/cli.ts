@@ -1,7 +1,3 @@
-// Import a statement file from the command line.
-// Run from backend/:
-//   pnpm import:csv samples/2026-12-13_transaction_download.csv
-//   pnpm import:csv samples/file.csv "Capital One Venture X"    (only needed if you have more than one Capital One account)
 import 'dotenv/config';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,7 +15,6 @@ if (!filePath) {
 }
 
 try {
-  // Find which account this statement belongs to.
   const capitalOneAccounts = await db.select().from(accounts).where(eq(accounts.institution, 'capital_one'));
 
   let account;
@@ -44,8 +39,6 @@ try {
 } catch (error) {
   console.error('Import failed:', (error as Error).message);
 
-  // Drizzle wraps database errors in its own "Failed query" error. The real reason
-  // (database not running, table missing, wrong password...) is in `error.cause`.
   const cause = (error as Error).cause as { message?: string; code?: string } | undefined;
   if (cause) {
     console.error('Cause:', cause.message ?? cause.code ?? cause);
@@ -53,11 +46,9 @@ try {
   }
   process.exitCode = 1;
 } finally {
-  // Close the database connection, or the script never exits.
   await db.$client.end();
 }
 
-/** Suggests a fix for the most common database errors. */
 function hintFor(cause: { message?: string; code?: string }): string {
   const message = cause.message ?? '';
   if (cause.code === 'ECONNREFUSED' || message.includes('ECONNREFUSED')) {

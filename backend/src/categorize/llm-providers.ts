@@ -23,7 +23,6 @@ export interface LlmProvider {
   categorize(userPrompt: string, categoryNames: string[]): Promise<LlmResults | null>;
 }
 
-// LLM_PROVIDER=claude switches to Claude; anything else uses local Ollama.
 export function getProvider(): LlmProvider {
   if (process.env.LLM_PROVIDER === 'claude') {
     return claudeProvider();

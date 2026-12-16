@@ -17,7 +17,6 @@ export function parseCapitalOneCsv(text: string): ParseResult {
     throw new Error('Not a Capital One card CSV. Expected the header: ' + EXPECTED_HEADER);
   }
 
-  // csv-parse turns each line into an object, using the header for the keys:
   const rows: Record<string, string>[] = parse(text, {
     columns: true, 
     bom: true, 
@@ -30,7 +29,7 @@ export function parseCapitalOneCsv(text: string): ParseResult {
   const rejected: RejectedRow[] = [];
 
   for (let i = 0; i < rows.length; i++) {
-    const lineNumber = i + 2; // the header is line 1, so the first row is line 2
+    const lineNumber = i + 2;
 
     try {
       transactions.push(convertRow(rows[i]));
@@ -65,9 +64,9 @@ function convertRow(row: Record<string, string>): NormalizedTransaction {
   if (debit && credit) {
     throw new Error('Row has both Debit and Credit');
   } else if (debit) {
-    amountCents = -toCents(debit, 'Debit'); // money out, so negative
+    amountCents = -toCents(debit, 'Debit');
   } else if (credit) {
-    amountCents = toCents(credit, 'Credit'); // money in, so positive
+    amountCents = toCents(credit, 'Credit');
   } else {
     throw new Error('Row has neither Debit nor Credit');
   }
@@ -79,7 +78,7 @@ function convertRow(row: Record<string, string>): NormalizedTransaction {
     rawDescription: description,
     cardLast4: row['Card No.'] || null,
     bankCategory: row['Category'] || null,
-    externalId: null, // Capital One CSVs don't include a transaction id
+    externalId: null,
     raw: row,
   };
 }
@@ -104,7 +103,6 @@ function checkDate(value: string | undefined, fieldName: string): string {
 function toCents(value: string, fieldName: string): number {
   const cleaned = value.replace(/[$,]/g, '');
 
-  // Must be digits, optionally followed by a dot and 1 or 2 digits: "5", "5.5", "5.50"
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) {
     throw new Error(`Bad ${fieldName} amount: "${value}"`);
   }
