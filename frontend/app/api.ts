@@ -3,8 +3,17 @@ export interface Category {
   name: string;
 }
 
+export type AccountKind = "credit_card" | "checking" | "savings";
+
+export interface Account {
+  id: string;
+  displayName: string;
+  kind: AccountKind;
+}
+
 export interface ReviewRow {
   id: string;
+  accountName: string;
   transactionDate: string;
   amountCents: number;
   rawDescription: string;
@@ -32,20 +41,53 @@ export function getTransactions(showAll: boolean) {
   return request<ReviewRow[]>(`/api/transactions?status=${showAll ? "all" : "needs_review"}`);
 }
 
-export function uploadStatement(file: File) {
+export function getAccounts() {
+  return request<Account[]>("/api/accounts");
+}
+
+export function createAccount(account: { institution: string; displayName: string; kind: AccountKind }) {
+  return request<Account>("/api/accounts", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(account),
+  });
+}
+
+export interface Imported {
+  status: "imported";
+  insertedRows: number;
+  duplicateRows: number;
+  rejectedRows: number;
+  categorized: number;
+  llmCategorized: number;
+  llmError: string | null;
+}
+
+export interface NeedsConfirmation {
+  status: "needs_confirmation";
+  warnings: string[];
+  parsedRows: number;
+  rejectedRows: number;
+  sample: { transactionDate: string; amountCents: number; rawDescription: string }[];
+  columns?: unknown;
+}
+
+export function uploadStatement(
+  file: File,
+  accountId: string,
+  confirmation?: { flipAmounts: boolean; columns?: unknown }
+) {
   const form = new FormData();
   form.append("file", file);
-  return request<{
-    insertedRows: number;
-    duplicateRows: number;
-    rejectedRows: number;
-    categorized: number;
-    llmCategorized: number;
-    llmError: string | null;
-  }>(
-    "/api/imports",
-    { method: "POST", body: form }
-  );
+  form.append("accountId", accountId);
+  if (confirmation) {
+    form.append("confirmed", "true");
+    form.append("flipAmounts", String(confirmation.flipAmounts));
+    if (confirmation.columns) {
+      form.append("columns", JSON.stringify(confirmation.columns));
+    }
+  }
+  return request<Imported | NeedsConfirmation>("/api/imports", { method: "POST", body: form });
 }
 
 export function sendLabel(

@@ -1,8 +1,8 @@
 import { desc, eq, notExists } from 'drizzle-orm';
 import { db } from '../db/index';
 import { categories, labels, predictions, transactions } from '../db/schema';
-import { buildUserPrompt, type TransactionToCategorize } from './llm-prompt';
-import { getProvider } from './llm-providers';
+import { buildUserPrompt, SYSTEM_PROMPT, type TransactionToCategorize } from './llm-prompt';
+import { getProvider, makeResultSchema } from './llm-providers';
 
 const BATCH_SIZE = 20;
 const MAX_EXAMPLES = 50;
@@ -42,7 +42,11 @@ export async function categorizeWithLlm(): Promise<LlmSummary> {
       bankCategory: t.bankCategory,
     }));
 
-    const output = await provider.categorize(buildUserPrompt(categoryNames, examples, toCategorize), categoryNames);
+    const output = await provider.ask(
+      SYSTEM_PROMPT,
+      buildUserPrompt(categoryNames, examples, toCategorize),
+      makeResultSchema(categoryNames)
+    );
     if (!output) {
       console.warn('The LLM returned no usable answer for a batch; skipping it.');
       continue;

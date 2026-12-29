@@ -38,7 +38,7 @@ export function parseCapitalOneCsv(text: string): ParseResult {
     }
   }
 
-  return { format: CAPITAL_ONE_CARD_CSV, transactions, rejected };
+  return { format: CAPITAL_ONE_CARD_CSV, transactions, rejected, warnings: [], accountKind: 'credit_card' };
 }
 
 function convertRow(row: Record<string, string>): NormalizedTransaction {

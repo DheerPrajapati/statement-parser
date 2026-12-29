@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { categorizeWithLlm } from '../categorize/categorize-with-llm';
 import { categorizeWithRules } from '../categorize/categorize-with-rules';
 import { db } from '../db/index';
@@ -8,10 +9,51 @@ import { importStatement } from '../import/import-statement';
 import { applyLabel, LabelError, type LabelInput } from '../review/apply-label';
 import { listTransactions } from '../review/list-transactions';
 
+const newAccountSchema = z.object({
+  institution: z.string().trim().min(1),
+  displayName: z.string().trim().min(1),
+  kind: z.enum(['credit_card', 'checking', 'savings']),
+});
+
+const column = z.number().int().min(0);
+const columnsSchema = z.object({
+  headerRow: column.nullable(),
+  transactionDate: column,
+  description: column,
+  postedDate: column.optional(),
+  amount: column.optional(),
+  debit: column.optional(),
+  credit: column.optional(),
+  type: column.optional(),
+});
+
 export const app = new Hono().basePath('/api');
 
 app.get('/categories', async (c) => {
   return c.json(await db.select().from(categories).orderBy(categories.name));
+});
+
+app.get('/accounts', async (c) => {
+  return c.json(await db.select().from(accounts).orderBy(accounts.displayName));
+});
+
+app.post('/accounts', async (c) => {
+  const parsed = newAccountSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: 'An account needs a bank, a name and a kind (credit_card, checking or savings)' }, 400);
+  }
+
+  const { institution, displayName, kind } = parsed.data;
+  const [sameName] = await db.select().from(accounts).where(eq(accounts.displayName, displayName));
+  if (sameName) {
+    return c.json({ error: `There is already an account named "${displayName}"` }, 400);
+  }
+
+  const [account] = await db
+    .insert(accounts)
+    .values({ institution: institution.toLowerCase().replace(/[^a-z0-9]+/g, '_'), displayName, kind })
+    .returning();
+  return c.json(account, 201);
 });
 
 app.get('/transactions', async (c) => {
@@ -26,13 +68,21 @@ app.post('/imports', async (c) => {
     return c.json({ error: 'Send the statement as a form field named "file"' }, 400);
   }
 
-  const capitalOneAccounts = await db.select().from(accounts).where(eq(accounts.institution, 'capital_one'));
-  if (capitalOneAccounts.length !== 1) {
-    return c.json({ error: `Expected exactly one Capital One account, found ${capitalOneAccounts.length}` }, 400);
+  const accountId = body['accountId'];
+  if (typeof accountId !== 'string' || !accountId) {
+    return c.json({ error: 'Pick the account this statement belongs to' }, 400);
   }
 
   try {
-    const summary = await importStatement(capitalOneAccounts[0].id, file.name, await file.text());
+    const summary = await importStatement(accountId, file.name, new Uint8Array(await file.arrayBuffer()), {
+      confirmed: body['confirmed'] === 'true',
+      flipAmounts: body['flipAmounts'] === 'true',
+      columns: typeof body['columns'] === 'string' ? columnsSchema.parse(JSON.parse(body['columns'])) : undefined,
+    });
+    if (summary.status === 'needs_confirmation') {
+      return c.json(summary);
+    }
+
     const categorized = await categorizeWithRules();
 
     let llmCategorized = 0;

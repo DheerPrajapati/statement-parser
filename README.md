@@ -1,6 +1,6 @@
 # Statement Parser
 
-Imports credit card statements, categorizes each transaction, and learns from your corrections.
+Imports bank and credit card statements, categorizes each transaction, and learns from your corrections.
 Everything runs on your own machine: Postgres in Docker, and a local Qwen model through Ollama.
 
 
@@ -10,7 +10,9 @@ I built this mostly to learn and to play around with local models. It was a fun 
 
 ## Features
 
-- Import Capital One CSV statements from the browser or the command line
+- Import CSV, OFX, QFX and QBO statements from the browser or the command line, for any number of accounts
+- Works out each file's format: columns, date order, decimal style, and which sign means money out
+- Shows you a sample to confirm before saving whenever it had to guess
 - Skips transactions already imported, even when two statements overlap
 - Categorizes with your own merchant rules first, then a local LLM for whatever the rules miss
 - 👍/👎 review page: corrections become new rules and few-shot examples for the LLM
@@ -19,13 +21,26 @@ I built this mostly to learn and to play around with local models. It was a fun 
 ## How it works
 
 ```
-CSV ──► parser ──► clean description ──► dedup ──► Postgres
+CSV/OFX ──► detect format ──► parser ──► clean description ──► dedup ──► Postgres
                                                      │
                    merchant rules (aliases) ◄────────┤
                    LLM fallback (Ollama/Claude) ◄────┤
                                                      │
                    review page ──► labels ──► new aliases + examples
 ```
+
+## Supported files
+
+| File | How it's read |
+| ---- | ------------- |
+| OFX, QFX, QBO | Versions 1.x (SGML) and 2.x (XML). One account per file. |
+| Capital One card CSV | A strict parser for that exact layout. |
+| Any other CSV | Columns are found by header name, or by content if there is no header. Commas, semicolons, tabs and pipes all work. |
+| CSV with unknown headers | The LLM picks the columns from the first 12 rows. The answer is checked against the data and you confirm it before anything is saved. |
+
+Tests cover the layouts used by Chase, Amex, Discover, Apple Card, Citi, Capital One 360, Bank of America and Wells Fargo.
+
+Not supported: PDF, Excel, and currency conversion. Overlapping imports are matched by the bank's transaction ID (OFX) or by date, amount and description (CSV). If a bank words descriptions differently in its CSV and OFX exports, stick to one format for that account.
 
 ## Tech stack
 
@@ -66,19 +81,21 @@ pnpm dev:api   # terminal 1: API on http://localhost:4000
 pnpm dev       # terminal 2: review page on http://localhost:3000
 ```
 
-Upload a Capital One CSV on the review page.
+Pick or add an account on the review page, then upload its statement.
 
 ### Command line
 
 From `backend/` you can also run each step on its own:
 
 ```bash
-pnpm parse:preview samples/your-statement.csv   # see what the parser reads, without saving
-pnpm import:csv samples/your-statement.csv
+pnpm parse:preview samples/your-statement.csv checking   # credit_card (default), checking or savings; saves nothing
+pnpm import:file samples/your-statement.ofx "Account name"
 pnpm categorize                                 # merchant rules
 pnpm categorize:llm                             # LLM fallback for whatever the rules missed
 pnpm test
 ```
+
+If a file needs confirming, `import:file` prints a sample and saves nothing. Run it again with `--yes` to save, or `--flip` to swap money in and money out first.
 
 Put your real statements in `backend/samples/`. That folder is in `.gitignore`, so they're never committed.
 
@@ -97,7 +114,7 @@ All settings live in `backend/.env` (copy it from `backend/.env.example`).
 
 ### Using Claude instead of Ollama (optional)
 
-Set `LLM_PROVIDER=claude` in `backend/.env`, then sign in once with `ant auth login` (or set `ANTHROPIC_API_KEY`). This uses a Claude Console account and is billed per use. Transaction descriptions are sent to Anthropic's API when this is on.
+Set `LLM_PROVIDER=claude` in `backend/.env`, then sign in once with `ant auth login` (or set `ANTHROPIC_API_KEY`). This uses a Claude Console account and is billed per use. Transaction descriptions are sent to Anthropic's API when this is on, and so are the first 12 rows of any CSV whose columns aren't recognized.
 
 ## Security note
 

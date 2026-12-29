@@ -22,7 +22,7 @@ try {
     .values([
       { name: 'Groceries' }, { name: 'Dining' }, { name: 'Transportation' }, { name: 'Travel' },
       { name: 'Entertainment' }, { name: 'Utilities' }, { name: 'Healthcare' }, { name: 'Shopping' },
-      { name: 'Other' },
+      { name: 'Income' }, { name: 'Transfers' }, { name: 'Other' },
     ])
     .onConflictDoNothing();
 

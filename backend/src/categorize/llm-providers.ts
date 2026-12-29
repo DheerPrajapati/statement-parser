@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
-import { SYSTEM_PROMPT } from './llm-prompt';
+import { PROMPT_VERSION } from './llm-prompt';
 
 export function makeResultSchema(categoryNames: string[]) {
   return z.object({
@@ -16,11 +16,10 @@ export function makeResultSchema(categoryNames: string[]) {
   });
 }
 
-export type LlmResults = z.infer<ReturnType<typeof makeResultSchema>>;
-
 export interface LlmProvider {
   modelVersion: string;
-  categorize(userPrompt: string, categoryNames: string[]): Promise<LlmResults | null>;
+  // Returns null when the model gives no answer that fits the schema.
+  ask<T>(systemPrompt: string, userPrompt: string, schema: z.ZodType<T>): Promise<T | null>;
 }
 
 export function getProvider(): LlmProvider {
@@ -35,10 +34,8 @@ function ollamaProvider(): LlmProvider {
   const baseUrl = process.env.OLLAMA_URL ?? 'http://localhost:11434';
 
   return {
-    modelVersion: `ollama:${model}@prompt-v1`,
-    async categorize(userPrompt, categoryNames) {
-      const schema = makeResultSchema(categoryNames);
-
+    modelVersion: `ollama:${model}@${PROMPT_VERSION}`,
+    async ask(systemPrompt, userPrompt, schema) {
       let response: Response;
       try {
         response = await fetch(`${baseUrl}/api/chat`, {
@@ -47,7 +44,7 @@ function ollamaProvider(): LlmProvider {
           body: JSON.stringify({
             model,
             messages: [
-              { role: 'system', content: SYSTEM_PROMPT },
+              { role: 'system', content: systemPrompt },
               { role: 'user', content: userPrompt },
             ],
             format: z.toJSONSchema(schema),
@@ -66,8 +63,11 @@ function ollamaProvider(): LlmProvider {
       }
 
       const data = await response.json();
-      const parsed = schema.safeParse(JSON.parse(data.message.content));
-      return parsed.success ? parsed.data : null;
+      try {
+        return schema.parse(JSON.parse(data.message.content));
+      } catch {
+        return null;
+      }
     },
   };
 }
@@ -76,16 +76,16 @@ function claudeProvider(): LlmProvider {
   const model = 'claude-opus-5-5';
 
   return {
-    modelVersion: `${model}@prompt-v1`,
-    async categorize(userPrompt, categoryNames) {
+    modelVersion: `${model}@${PROMPT_VERSION}`,
+    async ask(systemPrompt, userPrompt, schema) {
       const client = new Anthropic();
       const response = await client.beta.messages.parse({
         model,
         max_tokens: 16000,
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
-        output_config: { effort: 'low', format: betaZodOutputFormat(makeResultSchema(categoryNames)) },
-        system: SYSTEM_PROMPT,
+        output_config: { effort: 'low', format: betaZodOutputFormat(schema) },
+        system: systemPrompt,
         messages: [{ role: 'user', content: userPrompt }],
       });
       if (response.stop_reason === 'refusal') {

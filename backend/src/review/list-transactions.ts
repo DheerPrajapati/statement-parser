@@ -1,9 +1,10 @@
 import { desc, eq } from 'drizzle-orm';
 import { db } from '../db/index';
-import { categories, labels, merchants, predictions, transactions } from '../db/schema';
+import { accounts, categories, labels, merchants, predictions, transactions } from '../db/schema';
 
 export interface ReviewRow {
   id: string;
+  accountName: string;
   transactionDate: string;
   amountCents: number;
   rawDescription: string;
@@ -16,8 +17,9 @@ export interface ReviewRow {
 
 export async function listTransactions(onlyNeedsReview: boolean): Promise<ReviewRow[]> {
   const rows = await db
-    .select({ transaction: transactions, merchantName: merchants.canonicalName })
+    .select({ transaction: transactions, merchantName: merchants.canonicalName, accountName: accounts.displayName })
     .from(transactions)
+    .innerJoin(accounts, eq(accounts.id, transactions.accountId))
     .leftJoin(merchants, eq(merchants.id, transactions.merchantId))
     .orderBy(desc(transactions.transactionDate));
 
@@ -43,7 +45,7 @@ export async function listTransactions(onlyNeedsReview: boolean): Promise<Review
   }
 
   const result: ReviewRow[] = [];
-  for (const { transaction, merchantName } of rows) {
+  for (const { transaction, merchantName, accountName } of rows) {
     const p = latestPrediction.get(transaction.id);
     const l = latestLabel.get(transaction.id);
     if (onlyNeedsReview && l) {
@@ -51,6 +53,7 @@ export async function listTransactions(onlyNeedsReview: boolean): Promise<Review
     }
     result.push({
       id: transaction.id,
+      accountName,
       transactionDate: transaction.transactionDate,
       amountCents: transaction.amountCents,
       rawDescription: transaction.rawDescription,

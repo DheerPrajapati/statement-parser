@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "parse:preview": "tsx src/parsers/preview.ts",
+    "import:file": "tsx src/import/cli.ts",
     "import:csv": "tsx src/import/cli.ts",
     "categorize": "tsx src/categorize/cli.ts",
     "categorize:llm": "tsx src/categorize/cli-llm.ts"

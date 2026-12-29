@@ -1,41 +1,47 @@
 import 'dotenv/config';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { eq } from 'drizzle-orm';
 import { db } from '../db/index';
 import { accounts } from '../db/schema';
 import { importStatement } from './import-statement';
 
-const filePath = process.argv[2];
-const accountName = process.argv[3]; // optional
+const flags = process.argv.slice(2).filter((arg) => arg.startsWith('--'));
+const [filePath, accountName] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 
 if (!filePath) {
-  console.error('Usage: pnpm import:csv <path to CSV> ["Account display name"]');
+  console.error('Usage: pnpm import:file <path to CSV, OFX or QFX> ["Account display name"] [--yes] [--flip]');
   process.exit(1);
 }
 
 try {
-  const capitalOneAccounts = await db.select().from(accounts).where(eq(accounts.institution, 'capital_one'));
-
-  let account;
-  if (accountName) {
-    account = capitalOneAccounts.find((a) => a.displayName === accountName);
-  } else if (capitalOneAccounts.length === 1) {
-    account = capitalOneAccounts[0];
-  }
+  const allAccounts = await db.select().from(accounts);
+  const account = accountName
+    ? allAccounts.find((a) => a.displayName === accountName)
+    : allAccounts.length === 1
+      ? allAccounts[0]
+      : undefined;
 
   if (!account) {
-    const names = capitalOneAccounts.map((a) => `"${a.displayName}"`).join(', ') || 'none (run pnpm db:seed)';
-    throw new Error(`Pick an account by name as the second argument. Capital One accounts: ${names}`);
+    const names = allAccounts.map((a) => `"${a.displayName}"`).join(', ') || 'none (run pnpm db:seed)';
+    throw new Error(`Pick an account by name as the second argument. Accounts: ${names}`);
   }
 
-  const fileText = readFileSync(path.resolve(filePath), 'utf-8');
-  const summary = await importStatement(account.id, path.basename(filePath), fileText);
+  const result = await importStatement(account.id, path.basename(filePath), readFileSync(path.resolve(filePath)), {
+    confirmed: flags.includes('--yes') || flags.includes('--flip'),
+    flipAmounts: flags.includes('--flip'),
+  });
 
-  console.log(`Imported into "${account.displayName}":`);
-  console.log(`  ${summary.insertedRows} new transactions saved`);
-  console.log(`  ${summary.duplicateRows} skipped as duplicates of earlier imports`);
-  console.log(`  ${summary.rejectedRows} rows rejected (see imports.rejected_rows)`);
+  if (result.status === 'needs_confirmation') {
+    console.log('Nothing was saved yet. Please check:');
+    for (const warning of result.warnings) console.log(`  - ${warning}`);
+    console.table(result.sample.map((t) => ({ ...t, amountCents: (t.amountCents / 100).toFixed(2) })));
+    console.log('Negative should mean money out. Run again with --yes to save, or --flip to swap the signs and save.');
+  } else {
+    console.log(`Imported into "${account.displayName}" (${result.format}):`);
+    console.log(`  ${result.insertedRows} new transactions saved`);
+    console.log(`  ${result.duplicateRows} skipped as duplicates of earlier imports`);
+    console.log(`  ${result.rejectedRows} rows rejected (see imports.rejected_rows)`);
+  }
 } catch (error) {
   console.error('Import failed:', (error as Error).message);
 

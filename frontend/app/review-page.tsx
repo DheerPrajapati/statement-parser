@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getCategories, getTransactions, sendLabel, uploadStatement, type Category, type ReviewRow } from "./api";
+import { getCategories, getTransactions, sendLabel, type Category, type ReviewRow } from "./api";
+import { UploadPanel } from "./upload-panel";
 
 export function ReviewPage() {
   const [rows, setRows] = useState<ReviewRow[]>([]);
@@ -26,26 +27,6 @@ export function ReviewPage() {
       .catch((e) => setError(e.message));
   }, [showAll, reloadCount]);
 
-  async function handleUpload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) {
-      return;
-    }
-    try {
-      const result = await uploadStatement(file);
-      setMessage(
-        `Imported ${result.insertedRows} new, skipped ${result.duplicateRows} duplicates, ` +
-          `rejected ${result.rejectedRows}, categorized ${result.categorized} by rules ` +
-          `and ${result.llmCategorized} by the LLM.`
-      );
-      setError(result.llmError ? `LLM fallback failed: ${result.llmError}` : "");
-      refresh();
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-
   async function handleLabel(row: ReviewRow, label: Parameters<typeof sendLabel>[1]) {
     try {
       await sendLabel(row.id, label);
@@ -64,11 +45,9 @@ export function ReviewPage() {
           <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
           Show already reviewed
         </label>
-        <label className="cursor-pointer rounded bg-black px-3 py-2 text-sm text-white dark:bg-white dark:text-black">
-          Upload statement
-          <input type="file" accept=".csv" className="hidden" onChange={handleUpload} />
-        </label>
       </div>
+
+      <UploadPanel onMessage={setMessage} onError={setError} onImported={refresh} />
 
       {message && <p className="mb-2 text-sm text-green-700">{message}</p>}
       {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
@@ -116,6 +95,7 @@ function TransactionRow({
       <td className="py-2 whitespace-nowrap">{row.transactionDate}</td>
       <td>
         {row.rawDescription}
+        <div className="text-xs text-zinc-500">{row.accountName}</div>
         {row.bankCategory && <div className="text-xs text-zinc-500">Bank says: {row.bankCategory}</div>}
       </td>
       <td className={`text-right whitespace-nowrap ${row.amountCents > 0 ? "text-green-700" : ""}`}>

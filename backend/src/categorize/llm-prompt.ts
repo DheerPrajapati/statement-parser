@@ -10,11 +10,14 @@ export interface TransactionToCategorize {
   bankCategory: string | null;
 }
 
-export const SYSTEM_PROMPT = `You categorize personal credit card transactions.
+// Change this whenever the prompt changes, so predictions record which prompt made them.
+export const PROMPT_VERSION = 'prompt-v2';
+
+export const SYSTEM_PROMPT = `You categorize personal credit card and bank account transactions.
 For each transaction, pick exactly one category from the allowed list.
 Give a confidence from 0 to 1 that reflects how sure you are; use low values when the description is ambiguous.
 The bank's own category is only a hint and is often too broad.
-Negative amounts are purchases and positive amounts are payments or refunds.
+Negative amounts are money out, such as purchases. Positive amounts are money in, such as pay, card payments or refunds.
 Follow the user's past labels when a transaction looks like one of them.`;
 
 export function buildUserPrompt(
